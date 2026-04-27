@@ -1,108 +1,137 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>RAW M.A.S | Powerlifting Tracker</title>
+
+    <meta name="description" content="Powerlifting tracker para registrar PRs, atletas y progresos en Squat, Bench y Deadlift.">
+    <meta name="keywords" content="powerlifting, PR tracker, squat, bench press, deadlift, fitness app, firebase app">
     <meta name="author" content="Magdalena Ayude">
-    <meta property="og:title" content="Raw Strength | Powerlifting Tracker">
-    <meta property="og:type" content="website">
-    <meta property="og:image" content="preview.png">
-
-    <title>RAW STRENGTH | Powerlifting Tracker</title>
-
+    <meta name="theme-color" content="#000000">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
-    
+
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,
+    <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>
+    <rect width='100' height='100' fill='black'/>
+    <text x='50%' y='68%' text-anchor='middle'
+        font-size='70'
+        fill='red'
+        font-family='Arial Black'
+        font-weight='900'></text>
+</svg>">
+
     <link rel="stylesheet" href="css/style.css">
 </head>
 
 <body>
 
-<header role="banner">
-    <h1>RAW STRENGTH</h1>
-    <p>DISCIPLINA • CONSTANCIA • PERSEVERANCIA</p>
+<header>
+    <h1 class="logo">RAW <span>M.A.S</span></h1>
+    <p class="title">Muscle & Strength</p>
+    <p class="subtitle">DISCIPLINA • CONSTANCIA • PERSEVERANCIA</p>
 </header>
 
 <main>
 
-    <section class="section" aria-labelledby="perfil-atleta-title">
-        <h2 id="perfil-atleta-title">Perfil de Atleta</h2>
-        <div class="atleta-grid">
+    <section class="glass-card hidden" id="crear-atleta">
 
-            <div class="glass-card">
-                <div class="data-group-name">
-                    <label for="nombreInput">Nombre</label>
-                    <input type="text" id="nombreInput" placeholder="Tu nombre" aria-label="Nombre del atleta">
-                </div>
-
-                <div class="data-group-name">
-                    <label for="pesoInput">BW (kg)</label>
-                    <input type="number" id="pesoInput" placeholder="Ej: 70" min="1" aria-label="Peso corporal en kg">
-                </div>
-                <button class="btn-primary" id="btn-update-profile" style="margin-top: 10px;">
-                    Guardar Perfil
-                </button>
-            </div>
-
-            <div class="glass-card">
-                <div class="data-group highlight">
-                    <div id="total">0<small>kg</small></div>
-                    <div id="ratio">0.00x</div>
-                </div>
-            </div>
-
+        <div class="data-group-name">
+            <label>Nombre</label>
+            <input class="raw-input" type="text" id="nombreInput">
         </div>
+
+        <div class="data-group-name">
+            <label>Peso corporal</label>
+            <input class="raw-input" type="number" id="pesoInput">
+        </div>
+
+        <button class="btn-primary" id="btn-update-profile">
+            Guardar perfil
+        </button>
+
     </section>
 
-    <section class="section" aria-labelledby="performance-title">
-        <h2 id="performance-title">Performance // SBD</h2>
+    <section class="glass-card">
+
+        <h3 class="panel-title">Perfiles</h3>
+
+        <div class="data-group-name">
+            <label>Seleccionar atleta</label>
+            <select id="selector" class="raw-input"></select>
+        </div>
+
+        <button class="btn-primary" id="open-create">
+            Crear atleta
+        </button>
+
+    </section>
+
+    <h2 id="performance-title">SBD Performance</h2>
+
+    <div class="stats-card">
+
+        <div class="data-group-highlight">
+            <p class="label-total">TOTAL</p>
+
+            <div class="total-value">
+                <span id="total">0</span>
+                <small>kg</small>
+            </div>
+
+            <div id="ratio">0.00x</div>
+        </div>
+
+    </div>
+
+    <section class="section">
 
         <div class="profile-grid">
 
-            <article class="lift-card" tabindex="0">
+            <article class="lift-card">
                 <span class="lift-tag">Squat</span>
-                <div class="lift-body">
-                    <img src="./assets/images/squat.png" alt="Squat" class="iconsquat">
-                    <div class="lift-val" id="squat">
-                        <span>0</span><small>kg</small>
-                    </div>
-                    <div class="lift-ratio" id="squat-ratio">0.00x</div>
-                </div>
+                <img src="./assets/images/squat.png" class="iconsquat" alt="squat">
+                <div class="lift-val"><span id="squat">0</span> kg</div>
+                <div class="lift-ratio" id="squat-ratio">0.00x</div>
             </article>
 
-            <article class="lift-card" tabindex="0">
+            <article class="lift-card">
                 <span class="lift-tag">Bench</span>
-                <div class="lift-body">
-                    <img src="./assets/images/press banca.png" alt="Bench Press" class="iconbench">
-                    <div class="lift-val" id="bench">
-                        <span>0</span><small>kg</small>
-                    </div>
-                    <div class="lift-ratio" id="bench-ratio">0.00x</div>
-                </div>
+                <img src="./assets/images/press banca.png" class="iconbench" alt="bench">
+                <div class="lift-val"><span id="bench">0</span> kg</div>
+                <div class="lift-ratio" id="bench-ratio">0.00x</div>
             </article>
 
-            <article class="lift-card" tabindex="0">
+            <article class="lift-card">
                 <span class="lift-tag">Deadlift</span>
-                <div class="lift-body">
-                    <img src="./assets/images/pesomuerto.png" alt="Deadlift" class="icondeadlift">
-                    <div class="lift-val" id="deadlift">
-                        <span>0</span><small>kg</small>
-                    </div>
-                    <div class="lift-ratio" id="deadlift-ratio">0.00x</div>
-                </div>
+                <img src="./assets/images/pesomuerto.png" class="icondeadlift" alt="deadlift">
+                <div class="lift-val"><span id="deadlift">0</span> kg</div>
+                <div class="lift-ratio" id="deadlift-ratio">0.00x</div>
             </article>
 
         </div>
 
-        <button class="btn-primary" id="add-pr" aria-label="Registrar nuevo PR">
-            Registrar Nuevo PR +
+        <button id="add-pr" type="button" class="btn-primary">
+            Agregar PR
         </button>
 
-        <form id="form-pr" class="form-pr" aria-label="Formulario para registrar PR">
+        <button id="reset-btn" class="btn-segundo">
+            Eliminar Atleta
+        </button>
+
+        <div class="divider"></div>
+
+        <form id="form-pr" class="form-pr hidden">
+
             <div>
-                <label for="ejercicio">Ejercicio</label>
-                <select id="ejercicio" required>
+                <label>Ejercicio</label>
+                <select id="ejercicio">
                     <option value="SQ">Squat</option>
                     <option value="BP">Bench Press</option>
                     <option value="DL">Deadlift</option>
@@ -110,23 +139,24 @@
             </div>
 
             <div>
-                <label for="peso">Peso (kg)</label>
-                <input type="number" id="peso" min="1" required placeholder="Ej: 100">
+                <label>Peso</label>
+                <input type="number" id="peso" step="0.1" required>
             </div>
 
             <div>
-                <label for="fecha">Fecha</label>
+                <label>Fecha</label>
                 <input type="date" id="fecha" required>
             </div>
 
-            <button id="guardarpr" type="submit" class="btn-primary">Guardar PR</button>
+            <div class="form-actions">
+                <button type="submit" id="save-pr" class="btn-primary">Guardar</button>
+                <button type="button" id="cancel-pr" class="btn-secundary">Cancelar</button>
+            </div>
+
         </form>
 
-        <p id="mensajepr" role="status" aria-live="polite" class="hide"></p>
-
-        <div class="container-boton" style="margin-top: 20px;">
-            <button id="reset-btn" class="btn-segundo">Borrar todos los datos</button>
-        </div>
+        <h3 id="historial-title" class="panel-title">Historial Prs</h3>
+        <div id="historial" class="historial-grid"></div>
 
     </section>
 
@@ -140,10 +170,10 @@
 </main>
 
 <footer class="footer">
-    <p>&copy; 2026 RAW STRENGTH | Magdalena Ayude</p>
+    <p>&copy; 2026 RAW STRENGTH — Creado por Magdalena Ayude</p>
 </footer>
 
-<script src="./js/script.js"></script>
+<script type="module" src="js/script.js"></script>
 
 </body>
 </html>

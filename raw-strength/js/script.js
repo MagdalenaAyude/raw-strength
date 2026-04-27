@@ -1,104 +1,473 @@
-const bw = document.getElementById("pesoInput");
-const nombre = document.getElementById("nombreInput");
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  getDocs,
+  updateDoc,
+  doc,
+  deleteDoc
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyD5pcsBLXRNOhbq8hIy_NCaz83U3szCODY",
+  authDomain: "ra-499d6.firebaseapp.com",
+  projectId: "ra-499d6",
+  storageBucket: "ra-499d6.firebasestorage.app",
+  messagingSenderId: "61854920132",
+  appId: "1:61854920132:web:29aca07c62d41841200891"
+};
+
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+
+
 const total = document.getElementById("total");
 const ratio = document.getElementById("ratio");
 const squat = document.getElementById("squat");
-const squatRatio = document.getElementById("squat-ratio");
 const bench = document.getElementById("bench");
+const squatRatio = document.getElementById("squat-ratio");
 const benchRatio = document.getElementById("bench-ratio");
-const deadlift = document.getElementById("deadlift");
 const deadliftRatio = document.getElementById("deadlift-ratio");
-const addPr = document.getElementById("add-pr");
-const formPr = document.getElementById("form-pr");
+const deadlift = document.getElementById("deadlift");
 const mensajepr = document.getElementById("mensajepr");
 const ejercicio = document.getElementById("ejercicio");
-const peso = document.getElementById("peso");
 const fecha = document.getElementById("fecha");
 const resetBtn = document.getElementById("reset-btn");
+const btnupdateprofile = document.getElementById("btn-update-profile");
+const selector = document.getElementById("selector");
+const historial = document.getElementById("historial");
+const nombreInput = document.getElementById("nombreInput");
+const pesoInput = document.getElementById("pesoInput");
+const peso = document.getElementById("peso");
+const cancelPr = document.getElementById("cancel-pr");
+const formPr = document.getElementById("form-pr");
+const addPr = document.getElementById("add-pr");
+const btnOpenCreate = document.getElementById("open-create");
+const crearAtletaSection = document.getElementById("crear-atleta");
+const historialTitle = document.getElementById("historial-title");
 
-let prs = JSON.parse(localStorage.getItem("prs")) || [];
 
-class PR {
-    constructor(ejercicio, peso, fecha) {
-        this.ejercicio = ejercicio;
-        this.peso = peso;
-        this.fecha = fecha;
-    }
-}
+let atletas = [];
+let atletaActivo = null;
 
 addPr.addEventListener("click", () => {
-    formPr.style.display = "grid";
+  formPr.classList.remove("hidden");
+  addPr.classList.add("hidden");
 });
 
-formPr.addEventListener("submit", (e) => {          
-    e.preventDefault();
-    const nuevoPR = new PR(ejercicio.value, Number(peso.value), fecha.value);
-    prs.push(nuevoPR);
-    localStorage.setItem("prs", JSON.stringify(prs));
+btnupdateprofile.addEventListener("click", async () => {
+  const nombreVal = nombreInput.value.trim();
+  const pesoVal = Number(pesoInput.value);
 
-    mensajepr.textContent = "PR guardado con éxito";
-    mensajepr.className = "mensaje-exito"; 
-    mensajepr.classList.remove("hide");
-    setTimeout(() => mensajepr.classList.add("hide"), 2000);
+  if (!nombreVal || !pesoVal) {
+    showToast("Completa los campos", "error");
+    return;
+  }
 
-    formPr.reset();
-    formPr.style.display = "none";
-    actualizarUI();
+ if (!crearAtletaSection.classList.contains("hidden")) {
+    await crearAtleta();
+    return;
+  }
+
+  
+  await actualizarPerfil();
 });
 
-bw.addEventListener("input", actualizarAtleta);
-nombre.addEventListener("input", actualizarAtleta);
-
-resetBtn.addEventListener("click", () => {
-    if (!confirm("¿Seguro que querés borrar todos los datos?")) return;
-    localStorage.clear();
-    prs = [];
-    bw.value = "";
-    nombre.value = "";
-    actualizarUI();
-
-    mensajepr.textContent = "Datos borrados";
-    mensajepr.className = "mensaje-error";
-    mensajepr.classList.remove("hide");
-    setTimeout(() => mensajepr.classList.add("hide"), 2000);
+cancelPr.addEventListener("click", () => {
+  formPr.reset();
+  formPr.classList.add("hidden");
+  addPr.classList.remove("hidden");
 });
 
-function actualizarAtleta() {
-    localStorage.setItem("bw", bw.value);
-    localStorage.setItem("nombre", nombre.value);
-    actualizarUI();
-}
+selector.addEventListener("change", (e) => {
+    seleccionarAtleta(e.target.value);
+});
+formPr.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  await guardarPR();
+  formPr.classList.add("hidden");
+  addPr.classList.remove("hidden");
+});
+btnOpenCreate.addEventListener("click", () => {
+  crearAtletaSection.classList.remove("hidden");
+});
 
-function actualizarUI() {
-    const pesoCorporal = Number(bw.value) || 0;
-    let squatPR = 0, benchPR = 0, deadliftPR = 0;
 
-    prs.forEach(pr => {
-        if (pr.ejercicio === "SQ") squatPR = Math.max(squatPR, pr.peso);
-        else if (pr.ejercicio === "BP") benchPR = Math.max(benchPR, pr.peso);
-        else if (pr.ejercicio === "DL") deadliftPR = Math.max(deadliftPR, pr.peso);
+
+resetBtn.addEventListener("click", async () => {
+  if (!atletaActivo) return;
+
+  const confirmar = confirm(`Eliminar a ${atletaActivo.nombre}?`);
+  if (!confirmar) return;
+
+  try {
+    await deleteDoc(doc(db, "atletas", atletaActivo.id));
+
+    atletas = atletas.filter(a => a.id !== atletaActivo.id);
+    atletaActivo = null;
+
+    renderSelector();
+
+    mostrarEstadoVacio();
+
+    showToast("Atleta eliminado", "success");
+
+  } catch (err) {
+    console.error(err);
+    showToast("Error al eliminar atleta", "error");
+  }
+});
+
+async function crearAtleta() {
+  const nombreVal = nombreInput.value.trim();
+  const pesoVal = Number(pesoInput.value);
+
+  if (!nombreVal) {
+    showToast("Completa un nombre", "error");
+    return;
+  }
+
+  if (!pesoInput.value.trim()) {
+    showToast("Ingresá un peso", "error");
+    return;
+  }
+
+  if (Number.isNaN(pesoVal)) {
+    showToast("Peso inválido", "error");
+    return;
+  }
+
+  try {
+    const ref = await addDoc(collection(db, "atletas"), {
+      nombre: nombreVal,
+      peso: pesoVal,
+      prs: []
     });
 
-    squat.querySelector("span").textContent = squatPR;
-    bench.querySelector("span").textContent = benchPR;
-    deadlift.querySelector("span").textContent = deadliftPR;
+  await cargarAtletas();
 
-    const totalPR = squatPR + benchPR + deadliftPR;
-    total.textContent = totalPR + "kg";
+const nuevoAtleta = atletas.find(a => a.id === ref.id);
+if (nuevoAtleta) seleccionarAtleta(nuevoAtleta.id);
 
-    if (pesoCorporal > 0) {
-        squatRatio.textContent = (squatPR / pesoCorporal).toFixed(2) + "x";
-        benchRatio.textContent = (benchPR / pesoCorporal).toFixed(2) + "x";
-        deadliftRatio.textContent = (deadliftPR / pesoCorporal).toFixed(2) + "x";
-        ratio.textContent = (totalPR / pesoCorporal).toFixed(2) + "x";
-    } else {
-        squatRatio.textContent = "0.00x";
-        benchRatio.textContent = "0.00x";
-        deadliftRatio.textContent = "0.00x";
-        ratio.textContent = "0.00x";
+    showToast("Atleta creado", "success");
+
+    crearAtletaSection.classList.add("hidden");
+
+    nombreInput.value = "";
+    pesoInput.value = "";
+    nombreInput.focus();
+
+  } catch (err) {
+    console.error("Error creando atleta:", err);
+    showToast("Error al crear atleta", "error");
+  }
+}
+async function cargarAtletas() {
+  try {
+    const snap = await getDocs(collection(db, "atletas"));
+
+    atletas = snap.docs.map(d => ({
+      id: d.id,
+      ...d.data()
+    }));
+
+    renderSelector();
+
+    if (atletas.length === 0) {
+      mostrarEstadoVacio();
+      return;
+    }
+console.log("cargando atletas...");
+    atletaActivo = atletas[0];
+
+    selector.value = atletaActivo.id;
+
+    nombreInput.value = atletaActivo.nombre || "";
+    pesoInput.value = atletaActivo.peso || "";
+
+    actualizarUI();
+    actualizarVisibilidadUI();
+
+    showToast(`Atleta: ${atletaActivo.nombre}`, "success");
+
+  } catch (err) {
+    console.error("Error cargando atletas:", err);
+    showToast("Error cargando atletas", "error");
+  }
+}
+
+async function guardarAtleta() {
+  const nombre = document.getElementById("nombreInput").value;
+  const peso = document.getElementById("pesoInput").value;
+
+  if (!nombre || !peso) {
+    alert("Completá los campos");
+    return;
+  }
+
+  try {
+    await addDoc(collection(db, "atletas"), {
+      nombre,
+      peso: Number(peso)
+    });
+
+    console.log("Atleta guardado");
+
+  } catch (error) {
+    console.error("Error guardando atleta:", error);
+  }
+}
+function renderSelector() {
+    selector.innerHTML = "";
+
+    atletas.forEach(a => {
+        const option = document.createElement("option");
+        option.value = a.id;
+        option.textContent = a.nombre;
+        selector.appendChild(option);
+    });
+}
+
+function seleccionarAtleta(id) {
+
+    atletaActivo = atletas.find(a => a.id === id);
+    if (!atletaActivo) {
+    mostrarEstadoVacio();
+    return;
+  }
+    formPr.reset();
+
+    selector.value = id;
+    nombreInput.value = atletaActivo.nombre || "";
+    pesoInput.value = atletaActivo.peso || 0;
+
+    actualizarUI();
+    renderHistorial();
+   
+    showToast(`Atleta: ${atletaActivo.nombre}`, "success");
+
+}
+
+async function actualizarPerfil() {
+    if (!atletaActivo) {
+        showToast("Seleccioná un atleta para actualizar", "error");
+        return;
+    }
+    const nombreVal = nombreInput.value.trim();
+    const pesoVal = Number(pesoInput.value);
+
+    if (!nombreVal || !pesoVal) {
+       showToast("Completa todos los campos", "error");
+        return;
+    }
+
+    try {
+        await updateDoc(doc(db, "atletas", atletaActivo.id), {
+            nombre: nombreVal,
+            peso: pesoVal
+        });
+
+        atletaActivo.nombre = nombreVal;
+        atletaActivo.peso = pesoVal;
+
+        showToast("Perfil actualizado", "success");
+       
+
+        setTimeout(() => {
+            mensajepr.textContent = "";
+        }, 2000);
+
+        actualizarUI();
+await cargarAtletas();
+    } catch (err) {
+        console.error("Error actualizando perfil:", err);
+    }
+    
+}
+
+async function guardarPR() {
+if (!requireAtleta()) {
+showToast("Seleccioná un atleta para agregar un PR", "error");
+  return;
+}
+
+   const nuevoPR = {
+    ejercicio: ejercicio.value,
+    peso: Number(peso.value),
+    fecha: fecha.value || new Date().toISOString()
+};
+
+    const nuevosPRs = [...(atletaActivo.prs || []), nuevoPR];
+
+    try {
+        await updateDoc(doc(db, "atletas", atletaActivo.id), {
+            prs: nuevosPRs
+        });
+
+        atletaActivo.prs = nuevosPRs;
+
+        formPr.reset();
+        renderHistorial();
+        actualizarUI();
+        actualizarVisibilidadUI();
+
+        showToast("PR guardado", "success");
+     
+    formPr.classList.add("hidden");
+    addPr.classList.remove("hidden");
+    
+    } catch (err) {
+        console.error("Error guardando PR:", err);
     }
 }
-bw.value = localStorage.getItem("bw") || "";
-nombre.value = localStorage.getItem("nombre") || "";
+function actualizarUI() {
+    if (!atletaActivo) return;
 
-actualizarUI();
+    const performanceTitle = document.getElementById("performance-title");
+
+    
+    performanceTitle.textContent = `${atletaActivo.nombre} (${atletaActivo.peso}kg)`;
+
+    const prs = atletaActivo.prs || [];
+
+    
+    const bwVal = Number(atletaActivo.peso) || 0;
+
+    let sq = 0, bp = 0, dl = 0;
+
+    prs.forEach(p => {
+        if (p.ejercicio === "SQ") sq = Math.max(sq, p.peso);
+        if (p.ejercicio === "BP") bp = Math.max(bp, p.peso);
+        if (p.ejercicio === "DL") dl = Math.max(dl, p.peso);
+    });
+
+
+    const totalPR = sq + bp + dl;
+
+    squat.textContent = sq;
+    bench.textContent = bp;
+    deadlift.textContent = dl;
+
+    total.textContent = totalPR;
+
+    ratio.textContent = bwVal ? (totalPR / bwVal).toFixed(2) : "0.00";
+    squatRatio.textContent = bwVal ? (sq / bwVal).toFixed(2) : "0.00";
+    benchRatio.textContent = bwVal ? (bp / bwVal).toFixed(2) : "0.00";
+    deadliftRatio.textContent = bwVal ? (dl / bwVal).toFixed(2) : "0.00";
+
+ renderHistorial();
+
+}
+function renderHistorial() {
+if (!historial || !atletaActivo) return;
+
+  const prs = [...(atletaActivo.prs || [])]
+    .sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+
+  historial.innerHTML = "";
+
+  prs.forEach(p => {
+    const item = document.createElement("div");
+    item.classList.add("historial-item");
+
+    item.innerHTML = `
+      <span class="historial-ej">${p.ejercicio}</span>
+      <span>${p.peso}kg</span>
+      <span class="historial-data">${formatearFecha(p.fecha)}</span>
+    `;
+
+    historial.appendChild(item);
+  });
+}
+function formatearFecha(fecha) {
+  if (!fecha) return "";
+
+  return new Date(fecha).toLocaleDateString("es-AR", {
+    day: "2-digit",
+    month: "2-digit"
+  });
+
+}
+function resetUIVisual() {
+  squat.textContent = "0";
+  bench.textContent = "0";
+  deadlift.textContent = "0";
+
+  total.textContent = "0";
+  ratio.textContent = "0.00";
+  squatRatio.textContent = "0.00";
+  benchRatio.textContent = "0.00";
+  deadliftRatio.textContent = "0.00";
+
+  historial.innerHTML = "";
+
+  const performanceTitle = document.getElementById("performance-title");
+  performanceTitle.textContent = "SBD Performance";
+
+  nombreInput.value = "";
+  pesoInput.value = "";
+}
+function mostrarEstadoVacio() {
+  atletaActivo = null;
+
+  actualizarVisibilidadUI();
+  resetUIVisual();
+
+  formPr.classList.add("hidden");
+  addPr.classList.remove("hidden");
+  
+  showToast("No hay PRs todavía", "info");
+}
+
+function showToast(message, type = "success") {
+  const toast = document.createElement("div");
+
+  toast.textContent = message;
+  toast.className = `toast ${type}`;
+
+  document.body.appendChild(toast);
+
+  // 👇 esto faltaba
+  setTimeout(() => toast.classList.add("show"), 10);
+
+  setTimeout(() => {
+    toast.classList.remove("show");
+    setTimeout(() => toast.remove(), 300);
+  }, 2200);
+}
+function requireAtleta() {
+  if (!atletaActivo) {
+    showToast("Seleccioná o creá un atleta primero", "error");
+    return false;
+  }
+  return true;
+}
+function actualizarVisibilidadUI() {
+ const hayAtleta = atletaActivo && atletaActivo.prs && atletaActivo.prs.length > 0;
+
+  if (historial) {
+    historial.classList.toggle("hidden", !hayAtleta);
+  }
+
+  if (resetBtn) {
+    resetBtn.classList.toggle("hidden", !hayAtleta);
+  }
+  
+  if (historialTitle) {
+    historialTitle.classList.toggle("hidden", !hayAtleta);
+  }
+}
+
+window.addEventListener("DOMContentLoaded", async () => {
+  historial.classList.add("hidden");
+  resetBtn.classList.add("hidden");
+ 
+  document.body.style.opacity = '1';
+  await cargarAtletas();
+});
+
+
