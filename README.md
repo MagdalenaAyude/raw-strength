@@ -1,29 +1,36 @@
-# 🏋️‍♂️ Raw Strength - Powerlifting Tracker
+# 🏋️‍♂️ Raw M.A.S — Powerlifting Tracker
 
-**Raw Strength** es una aplicación web minimalista diseñada para powerlifters que desean llevar un registro rápido de sus levantamientos principales (Sentadilla, Banco y Peso Muerto) y calcular sus métricas de fuerza de manera eficiente.
+**Raw M.A.S** es una aplicación web de seguimiento de powerlifting, desarrollada para su implementación en un entorno de gimnasio.
 
----
+Permite registrar levantamientos, gestionar **PRs (Personal Records)** y visualizar el progreso de los atletas en tiempo real mediante una interfaz simple y eficiente.
 
-## ✨ Características Principales
+## ✨ Funcionalidades
+- Registro de levantamientos principales: Squat, Bench Press y Deadlift
+- Gestión de PRs (Personal Records)
+- Historial de entrenamientos
+- Cálculo automático del total
+- Seguimiento de progreso en tiempo real
+- Persistencia de datos en la nube
 
-* **Registro de PRs (Personal Records):** Guardá tus mejores marcas en Sentadilla (Squat), Press de Banca (Bench Press) y Peso Muerto (Deadlift).
-* **Cálculo de Total:** Suma automática de tus tres levantamientos principales.
-* **Ratio de Fuerza:** Calcula cuántas veces tu peso corporal sos capaz de levantar.
-* **Persistencia de Datos:** Utiliza `LocalStorage` para que tus marcas no se borren al cerrar el navegador.
-* **Interfaz Limpia:** Diseño enfocado en la carga de datos rápida desde el celular o la computadora.
+## 🛠️ Tecnologías
+- HTML5
+- CSS3
+- JavaScript (ES6+)
+- Firebase (Firestore)
 
----
+## 🚀 Uso
+La aplicación permite:
+- Registrar nuevos levantamientos
+- Actualizar marcas personales (PRs)
+- Consultar historial de entrenamientos
+- Visualizar progreso de forma inmediata
 
-## 🛠️ Tecnologías Utilizadas
 
-Este proyecto fue desarrollado utilizando el estándar "Vanilla", sin frameworks externos, para demostrar dominio de las bases del desarrollo web:
 
-* **HTML5:** Estructura semántica.
-* **CSS3:** Diseño responsivo con Flexbox y variables modernas.
-* **JavaScript (ES6+):** Manipulación del DOM, lógica de cálculos y manejo de eventos.
-* **Web Storage API:** Para el almacenamiento local de los datos del usuario.
 
----
+
+
+
 
 
 
