@@ -431,7 +431,7 @@ function showToast(message, type = "success") {
 
   document.body.appendChild(toast);
 
-  // 👇 esto faltaba
+
   setTimeout(() => toast.classList.add("show"), 10);
 
   setTimeout(() => {
